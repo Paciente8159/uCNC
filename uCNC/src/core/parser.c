@@ -71,8 +71,8 @@ static float coordinate_systems[TOTAL_COORDINATE_SYSTEMS][AXIS_COUNT];
 
 FORCEINLINE static void parser_get_comment(uint8_t start_char);
 FORCEINLINE static uint8_t parser_get_token(uint8_t *word, float *value);
-FORCEINLINE static uint8_t parser_gcode_word(uint8_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd);
-FORCEINLINE static uint8_t parser_mcode_word(uint8_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd);
+FORCEINLINE static uint8_t parser_gcode_word(uint16_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd);
+FORCEINLINE static uint8_t parser_mcode_word(uint16_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd);
 FORCEINLINE static uint8_t parser_letter_word(uint8_t c, float value, uint8_t mantissa, parser_words_t *words, parser_cmd_explicit_t *cmd);
 static uint8_t parser_grbl_exec_code(uint8_t code);
 static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *words, parser_cmd_explicit_t *cmd);
@@ -876,9 +876,11 @@ static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *w
 		{
 			return error;
 		}
-		uint8_t code = (uint8_t)truncf(value);
+		float trunc_val = truncf(value);
+		uint16_t code = (trunc_val >= 0.0f && trunc_val <= (float)UINT16_MAX) ? (uint16_t)trunc_val : UINT16_MAX;
 		// check mantissa
-		uint8_t m = (uint8_t)lroundf(((value - code) * 100.0f));
+		float frac = fabsf(value - trunc_val);
+		uint8_t m = (uint8_t)lroundf(frac * 100.0f);
 		uint8_t mantissa = 0;
 		switch (m)
 		{
@@ -896,8 +898,12 @@ static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *w
 			__FALL_THROUGH__
 		case 10:
 			mantissa++;
-			__FALL_THROUGH__
+			break;
 		case 0:
+			if (frac != 0.0f)
+			{
+				mantissa = 255;
+			}
 			break;
 		default:
 			mantissa = 255;
@@ -953,9 +959,17 @@ static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *w
 #endif
 			return STATUS_OK;
 		case 'G':
+			if (value < 0.0f || value >= 65536.0f)
+			{
+				return STATUS_GCODE_UNSUPPORTED_COMMAND;
+			}
 			error = parser_gcode_word(code, mantissa, new_state, cmd);
 			break;
 		case 'M':
+			if (value < 0.0f || value >= 65536.0f)
+			{
+				return STATUS_GCODE_UNSUPPORTED_COMMAND;
+			}
 			error = parser_mcode_word(code, mantissa, new_state, cmd);
 			break;
 		default:
@@ -2427,7 +2441,7 @@ static uint8_t parser_get_token(uint8_t *word, float *value)
 	return STATUS_OK;
 }
 
-static uint8_t parser_gcode_word(uint8_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd)
+static uint8_t parser_gcode_word(uint16_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd)
 {
 	uint16_t new_group = cmd->groups;
 
@@ -2645,7 +2659,7 @@ static uint8_t parser_gcode_word(uint8_t code, uint8_t mantissa, parser_state_t 
 	return STATUS_OK;
 }
 
-static uint8_t parser_mcode_word(uint8_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd)
+static uint8_t parser_mcode_word(uint16_t code, uint8_t mantissa, parser_state_t *new_state, parser_cmd_explicit_t *cmd)
 {
 	uint16_t new_group = cmd->groups;
 

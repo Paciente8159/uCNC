@@ -465,10 +465,20 @@ uint8_t prt_atof(void *cb, const char **buffer, float *value)
 		c -= 48;
 		if (c <= 9)
 		{
-			intval = fast_int_mul10(intval) + c;
-			if (result & ATOF_NUMBER_ISFLOAT)
+			if (intval > (UINT32_MAX / 10UL) || (intval == (UINT32_MAX / 10UL) && c > (UINT32_MAX % 10UL)))
 			{
-				fpcount++;
+				if (!(result & ATOF_NUMBER_ISFLOAT))
+				{
+					return ATOF_NUMBER_UNDEF;
+				}
+			}
+			else if (fpcount < UINT8_MAX)
+			{
+				intval = fast_int_mul10(intval) + c;
+				if (result & ATOF_NUMBER_ISFLOAT)
+				{
+					fpcount++;
+				}
 			}
 
 			result |= ATOF_NUMBER_OK;

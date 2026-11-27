@@ -357,7 +357,7 @@ extern "C"
 	typedef struct gcode_parse_args_
 	{
 		uint8_t word;
-		uint8_t code;
+		uint16_t code;
 		uint8_t *error;
 		float value;
 		parser_state_t *new_state;
