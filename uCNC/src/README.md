@@ -94,9 +94,9 @@ gcode_parse_args_t* - Pointer to a struct of type gcode_parse_args_t. The gcode_
 typedef struct gcode_parse_args_
 {
 	uint8_t word; // This is the GCode word being parsed (usually 'G' or 'M')
-	uint16_t code; // This is the GCode word argument converted to uint16_t format (example 98)
+	uint8_t code; // This is the GCode word argument converted to uint8_t format (example 98)
 	uint8_t *error; // Pointer to the parser current error code (STATUS_GCODE_UNSUPPORTED_COMMAND or STATUS_GCODE_UNUSED_WORDS)
-	float value; // This is the actual GCode word argument parsed as float. Useful if code has mantissa or is bigger than 65535 (example 98.1)
+	float value; // This is the actual GCode word argument parsed as float. Useful if code has mantissa or is bigger then 254 (example 98.1)
 	parser_state_t *new_state; // The current parser state (struct)
 	parser_words_t *words; // The current parser words argument values (struct)
 	parser_cmd_explicit_t *cmd; // The current parser GCode command active words/groups
