@@ -44,7 +44,7 @@
  * 					typedef struct gcode_parse_args_
  *					{
  *						unsigned char word;			// Type of command word ('G' or 'M' usually)
- *						uint8_t code;				// Code of the command (0 to 65535). For G/M codes with subcodes (ex: 97.4), inspect the 'value' field of the struct
+ *						uint8_t code;				// // Code of the command this is the code of the command. Beware that this is limited from 0 to 254. For G/M code with higher values or subcodes  (ex: 97.4) this value is ignored argument 'value' of the struct
  *						uint8_t *error;				// The current error code of the parsing stage
  *						float value;				// The value of the code. If the intercepted word command was M97.4, value is 97.4
  *						parser_state_t *new_state;	// The new parser state of the machine
