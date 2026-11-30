@@ -793,7 +793,7 @@ static uint8_t parser_grbl_exec_code(uint8_t code)
 	case GRBL_PRINT_PARAM:
 		if (parser_get_float(&value) == NUMBER_OK
 #ifdef ENABLE_NAMED_PARAMETERS
-			|| parser_get_namedparam_id(&value) == NUMBER_OK
+				|| parser_get_namedparam_id(&value) == NUMBER_OK
 #endif
 		)
 		{
@@ -876,32 +876,18 @@ static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *w
 		{
 			return error;
 		}
-		uint8_t code = (uint8_t)truncf(value);
+
+		float trunc_val = truncf(value);
+		uint8_t code = (trunc_val >= 0.0f && trunc_val < (float)UINT8_MAX) ? (uint8_t)trunc_val : UINT8_MAX;
 		// check mantissa
-		uint8_t m = (uint8_t)lroundf(((value - code) * 100.0f));
-		uint8_t mantissa = 0;
-		switch (m)
+		float frac = fabsf(value - trunc_val);
+		uint8_t m = (uint8_t)lroundf(frac * 100.0f);
+		uint8_t mantissa = m / 10;
+
+		// allows mantissa up to 25 while reducing code size
+		if ((m - (mantissa * 10)) != 0 || (!mantissa && frac))
 		{
-		case 50:
-			mantissa++;
-			__FALL_THROUGH__
-		case 40:
-			mantissa++;
-			__FALL_THROUGH__
-		case 30:
-			mantissa++;
-			__FALL_THROUGH__
-		case 20:
-			mantissa++;
-			__FALL_THROUGH__
-		case 10:
-			mantissa++;
-			__FALL_THROUGH__
-		case 0:
-			break;
-		default:
 			mantissa = 255;
-			break;
 		}
 
 		switch (word)
@@ -953,10 +939,19 @@ static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *w
 #endif
 			return STATUS_OK;
 		case 'G':
-			error = parser_gcode_word(code, mantissa, new_state, cmd);
-			break;
 		case 'M':
-			error = parser_mcode_word(code, mantissa, new_state, cmd);
+			if (code == UINT8_MAX)
+			{
+				if (value < 0.0f) // negative code G/M code (unsupported and not extensible)
+				{
+					return STATUS_GCODE_UNSUPPORTED_COMMAND;
+				}
+				error = STATUS_GCODE_UNSUPPORTED_COMMAND;
+			}
+			else
+			{
+				error = ((word == 'G') ? parser_gcode_word(code, mantissa, new_state, cmd) : parser_mcode_word(code, mantissa, new_state, cmd));
+			}
 			break;
 		default:
 			if (word == 'N' && wordcount != 0)
@@ -2001,9 +1996,9 @@ static uint8_t parser_exec_command(parser_state_t *new_state, parser_words_t *wo
 #endif
 #ifndef DISABLE_PROBING_SUPPORT
 		case G38: // G38.2
-				  // G38.3
-				  // G38.4
-				  // G38.5
+							// G38.3
+							// G38.4
+							// G38.5
 			probe_flags = (new_state->groups.motion_mantissa > 3) ? 1 : 0;
 			probe_flags |= (new_state->groups.motion_mantissa & 0x01) ? 2 : 0;
 
@@ -2919,16 +2914,16 @@ void parser_reset(bool fullreset)
 {
 	// modified based on https://linuxcnc.org/docs/html/gcode/m-code.html#mcode:m2-m30
 
-	parser_state.groups.stopping = 0;					  // resets all stopping commands (M0,M1,M2,M30,M60)
-	parser_state.groups.coord_system = G54;				  // G54
-	parser_state.groups.plane = G17;					  // G17
-	parser_state.groups.feed_speed_ovr_bypass = M48;	  // M48
+	parser_state.groups.stopping = 0;											// resets all stopping commands (M0,M1,M2,M30,M60)
+	parser_state.groups.coord_system = G54;								// G54
+	parser_state.groups.plane = G17;											// G17
+	parser_state.groups.feed_speed_ovr_bypass = M48;			// M48
 	parser_state.groups.cutter_radius_compensation = G40; // G40
-	parser_state.groups.distance_mode = G90;			  // G90
-	parser_state.groups.feedrate_mode = G94;			  // G94
-	parser_state.groups.tlo_mode = G49;					  // G49
+	parser_state.groups.distance_mode = G90;							// G90
+	parser_state.groups.feedrate_mode = G94;							// G94
+	parser_state.groups.tlo_mode = G49;										// G49
 #if TOOL_COUNT > 0
-	parser_state.groups.coolant = M9;		  // M9
+	parser_state.groups.coolant = M9;					// M9
 	parser_state.groups.spindle_turning = M5; // M5
 	parser_state.groups.path_mode = G61;
 #endif
