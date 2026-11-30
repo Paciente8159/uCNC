@@ -3,9 +3,9 @@
 	Extension GCode/MCodes can be added simply by adding 2 event listeners to the core parser
 
 	GCode/MCode execution is done in 3 steps:
-	  - Parsing - the code is read from the stream and it's parsed generating a new machine state
-	  - Validation - the new machine is validated against some NIST/RS274 rules for incompatibilities
-	  - Execution - The new state is executed and the active machine state is updated
+		- Parsing - the code is read from the stream and it's parsed generating a new machine state
+		- Validation - the new machine is validated against some NIST/RS274 rules for incompatibilities
+		- Execution - The new state is executed and the active machine state is updated
 
 	Every unrecognized GCode/MCode can be intercepted before being discarded as an invalid command
 	There are 2 events that can be hooked to do this. One at the parsing stage and other at the execution stage.
@@ -44,7 +44,7 @@
  * 					typedef struct gcode_parse_args_
  *					{
  *						unsigned char word;			// Type of command word ('G' or 'M' usually)
- *						uint16_t code;				// Code of the command (0 to 65535). For G/M codes with subcodes (ex: 97.4), inspect the 'value' field of the struct
+ *						uint8_t code;				// Code of the command (0 to 65535). For G/M codes with subcodes (ex: 97.4), inspect the 'value' field of the struct
  *						uint8_t *error;				// The current error code of the parsing stage
  *						float value;				// The value of the code. If the intercepted word command was M97.4, value is 97.4
  *						parser_state_t *new_state;	// The new parser state of the machine
