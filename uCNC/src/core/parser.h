@@ -186,14 +186,14 @@ extern "C"
 #define GCODE_JKPLANE_AXIS (GCODE_YZPLANE_AXIS << 8)
 #define GCODE_XYZ_AXIS (GCODE_WORD_X | GCODE_WORD_Y | GCODE_WORD_Z)
 #define GCODE_IJK_AXIS (GCODE_WORD_I | GCODE_WORD_J | GCODE_WORD_K)
-#define GCODE_LPR (GCODE_WORD_L|GCODE_WORD_P|GCODE_WORD_R)
+#define GCODE_LPR (GCODE_WORD_L | GCODE_WORD_P | GCODE_WORD_R)
 
-#define SPINDLE_MODE 0					 // if the tool is not defined it will return as spindle mode
-#define PWM_VARPOWER_MODE 1				 // PWM variable mode will scale the tool power with M4 active
-#define PPI_MODE 2						 // Enables Pulse Per Inch modulation signal
-#define PPI_VARPOWER_MODE 4				 // Will modify the PPI pulse width
-#define PLASMA_THC_MODE 8				 // Enables Plasma THC mode
-#define EMBROIDERY_MODE 16				 // Enables Embroidery mode
+#define SPINDLE_MODE 0			// if the tool is not defined it will return as spindle mode
+#define PWM_VARPOWER_MODE 1 // PWM variable mode will scale the tool power with M4 active
+#define PPI_MODE 2					// Enables Pulse Per Inch modulation signal
+#define PPI_VARPOWER_MODE 4 // Will modify the PPI pulse width
+#define PLASMA_THC_MODE 8		// Enables Plasma THC mode
+#define EMBROIDERY_MODE 16	// Enables Embroidery mode
 
 #ifdef ENABLE_RS274NGC_EXPRESSIONS
 #ifndef RS274NGC_MAX_USER_VARS
@@ -295,9 +295,9 @@ extern "C"
 		uint16_t groups;
 		uint16_t words;
 		int16_t group_extended;
-		uint8_t group_0_1_useaxis:1;
-		uint8_t is_jog:1;
-		uint8_t dry_run:1;
+		uint8_t group_0_1_useaxis : 1;
+		uint8_t is_jog : 1;
+		uint8_t dry_run : 1;
 	} parser_cmd_explicit_t;
 
 	typedef struct
