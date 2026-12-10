@@ -98,7 +98,7 @@ const settings_t __rom__ default_settings =
 		.version = SETTINGS_VERSION,
 		.max_step_rate = (1000000.0f / F_STEP_MAX),
 #ifdef ENABLE_STEPPERS_DISABLE_TIMEOUT
-		.step_disable_timeout = 0,
+		.step_disable_timeout = DEFAULT_STEP_DISABLE_TIME_OUT,
 #endif
 		.step_invert_mask = DEFAULT_STEP_INV_MASK,
 		.dir_invert_mask = DEFAULT_DIR_INV_MASK,
