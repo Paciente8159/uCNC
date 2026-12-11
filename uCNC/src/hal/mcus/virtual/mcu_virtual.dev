@@ -29,7 +29,7 @@ IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=1
 CompilerSettings=10000000a0000000001000000
-UnitCount=116
+UnitCount=118
 
 [VersionInfo]
 Major=1
@@ -1202,6 +1202,26 @@ BuildCmd=
 
 [Unit116]
 FileName=..\..\..\modules\flash_update.h
+CompileCpp=0
+Folder=
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit117]
+FileName=..\..\..\modules\g33\parser_g33.c
+CompileCpp=0
+Folder=
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit118]
+FileName=..\..\..\modules\single_axis_homing\single_axis_homing.c
 CompileCpp=0
 Folder=
 Compile=1

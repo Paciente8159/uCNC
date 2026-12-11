@@ -54,7 +54,10 @@ static planner_block_t *itp_cur_plan_block;
 // keeps track of the machine realtime position
 static int32_t itp_rt_step_pos[STEPPER_COUNT];
 // flag to force the interpolator to recalc entry and exit limit position of acceleration/deacceleration curves
-static bool itp_needs_update;
+#define ITP_NO_UPDATE 0
+#define ITP_UPDATE_SEGM 1
+#define ITP_UPDATE_STEP_CLOCK 2
+static volatile uint8_t itp_needs_update;
 #if DSS_MAX_OVERSAMPLING > 0
 // stores the previous dss setting used by the interpolator
 static uint8_t prev_dss;
@@ -94,7 +97,11 @@ void itp_update_feed(float step_frequency)
 {
 	planner_block_t *p = planner_get_block();
 	p->feed_sqr = step_frequency * step_frequency;
-	itp_needs_update = true;
+	// A feed change during a constant speed segment would otherwise keep the
+	// old step ISR rate because the recalculated segment has no profile change
+	// and therefore no ITP_UPDATE_ISR. Force the next generated segment to
+	// reload the timer with the new feed.
+	SETFLAG(itp_needs_update, ITP_UPDATE_SEGM | ITP_UPDATE_STEP_CLOCK);
 
 	/**
 	 * DO NOT UPDATE STEPS ALREADY ON THE OUTPUT BUFFER
@@ -239,14 +246,13 @@ void itp_init(void)
 #ifdef ENABLE_MULTI_STEP_HOMING
 	itp_step_lock = 0;
 #endif
-	itp_needs_update = 0;
+	itp_needs_update = ITP_NO_UPDATE;
 #if DSS_MAX_OVERSAMPLING > 0
 	prev_dss = 0;
 #endif
 	itp_isr_stop = false;
 #endif
 
-	itp_needs_update = false;
 	prev_spindle = 0;
 #ifdef MCU_HAS_RTOS
 	BIN_SEMPH_INIT(itp_mutex, BIN_SEMPH_UNLOCKED);
@@ -464,7 +470,7 @@ void itp_run(void)
 			}
 
 			// flags block for recalculation of speeds
-			itp_needs_update = true;
+			SETFLAG(itp_needs_update, ITP_UPDATE_SEGM);
 
 #ifdef ENABLE_RT_SYNC_MOTIONS
 			flushing_block = false;
@@ -520,11 +526,11 @@ void itp_run(void)
 			accel_until = remaining_steps;
 			deaccel_from = remaining_steps;
 			t_deac_integrator = INTERPOLATOR_DELTA_T;
-			itp_needs_update = true;
+			SETFLAG(itp_needs_update, ITP_UPDATE_SEGM);
 		}
-		else if (itp_needs_update) // forces recalculation of acceleration and deacceleration profiles
+		else if (CHECKFLAG(itp_needs_update, ITP_UPDATE_SEGM)) // forces recalculation of acceleration and deacceleration profiles
 		{
-			itp_needs_update = false;
+			CLEARFLAG(itp_needs_update, ITP_UPDATE_SEGM);
 			float exit_speed_sqr = planner_get_block_exit_speed_sqr();
 			float junction_speed_sqr = planner_get_block_top_speed(exit_speed_sqr);
 
@@ -756,6 +762,15 @@ void itp_run(void)
 		current_speed = MIN(current_speed, max_step_rate);
 		mcu_freq_to_clocks(MAX(INTERPOLATOR_FREQ, current_speed), &(sgm->timer_counter), &(sgm->timer_prescaller));
 #endif
+#ifdef ENABLE_RT_SYNC_MOTIONS
+		// Make sure a feed change that lands on a constant speed segment still
+		// reloads the step ISR with the new timer value.
+		if (CHECKFLAG(itp_needs_update, ITP_UPDATE_STEP_CLOCK))
+		{
+			sgm->flags |= ITP_UPDATE_ISR;
+			CLEARFLAG(itp_needs_update, ITP_UPDATE_STEP_CLOCK);
+		}
+#endif
 		sgm->feed = current_speed * feed_convert;
 #if TOOL_COUNT > 0
 #ifdef ENABLE_LATHE
@@ -899,7 +914,7 @@ void itp_run(void)
 void itp_update(void)
 {
 	// flags executing block for update
-	itp_needs_update = true;
+	SETFLAG(itp_needs_update, ITP_UPDATE_SEGM);
 }
 
 MCU_CALLBACK void itp_stop(void)
@@ -1221,7 +1236,7 @@ MCU_CALLBACK void mcu_step_cb(void)
 		else
 		{
 			cnc_clear_exec_state(EXEC_RUN); // this naturally clears the RUN flag. Any other ISR stop does not clear the flag.
-			itp_stop();						// the buffer is empty. The ISR can stop
+			itp_stop();											// the buffer is empty. The ISR can stop
 			return;
 		}
 	}

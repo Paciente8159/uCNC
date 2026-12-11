@@ -6,6 +6,25 @@
 
 # Changelog
 
+## [1.17.4] - 11-12-2026
+
+[@smallwhiteawhite](https://github.com/smallwhiteawhite)	- hardned float parsing and improved GCode edge cases parsing/handling (#1012)
+[@HuubBuis](https://github.com/HuubBuis)	- Added step disable tiemout customizable default setting (#1016) and Increased feed and spindle override limits from 200% to 1000% (#1015)
+
+### Added
+
+- Added configuration of individual axis as rotational axis (with support for limit and offset disabling after homing) (#1014)~
+- Added step disable tiemout customizable default setting (#1016)
+
+### Changed
+
+- Increased feed and spindle override limits from 200% to 1000% (#1015)
+
+### Fixed
+
+- hardned float parsing (#1012)
+- improved GCode edge cases parsing/handling (#1012)
+
 ## [1.17.3] - 30-10-2026
 
 ### Added
@@ -2181,6 +2200,8 @@ Version 1.1.0 comes with many added features and improvements over the previous 
 
 ### Initial release
 
+[1.17.4]: https://github.com/Paciente8159/uCNC/releases/tag/v1.17.4
+[1.17.3]: https://github.com/Paciente8159/uCNC/releases/tag/v1.17.3
 [1.17.2]: https://github.com/Paciente8159/uCNC/releases/tag/v1.17.2
 [1.17.1]: https://github.com/Paciente8159/uCNC/releases/tag/v.1.17.1
 [1.17.0]: https://github.com/Paciente8159/uCNC/releases/tag/v1.17.0
