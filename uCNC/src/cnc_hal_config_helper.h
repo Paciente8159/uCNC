@@ -2238,8 +2238,8 @@ typedef uint16_t step_t;
 #error "Invalid config option DELAY_ON_RESUME_COOLANT must be set between 0 and 60"
 #endif
 
-#if (FEED_OVR_MAX < 100 || FEED_OVR_MAX > 250)
-#error "Invalid config option FEED_OVR_MAX must be set between 100 and 250"
+#if (FEED_OVR_MAX < 100 || FEED_OVR_MAX > 1000)
+#error "Invalid config option FEED_OVR_MAX must be set between 100 and 1000"
 #endif
 
 #if (FEED_OVR_MIN < 1 || FEED_OVR_MIN > 20)
@@ -2262,8 +2262,8 @@ typedef uint16_t step_t;
 #error "Invalid config option RAPID_FEED_OVR2 must be set between 10 and RAPID_FEED_OVR1"
 #endif
 
-#if (SPINDLE_OVR_MAX < 100 || SPINDLE_OVR_MAX > 250)
-#error "Invalid config option SPINDLE_OVR_MAX must be set between 100 and 250"
+#if (SPINDLE_OVR_MAX < 100 || SPINDLE_OVR_MAX > 1000)
+#error "Invalid config option SPINDLE_OVR_MAX must be set between 100 and 1000"
 #endif
 
 #if (SPINDLE_OVR_MIN < 1 || SPINDLE_OVR_MIN > 20)

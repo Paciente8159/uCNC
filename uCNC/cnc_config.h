@@ -279,7 +279,7 @@ extern "C"
 /**
  * Feed overrides increments and percentage ranges
  * */
-#define FEED_OVR_MAX 200
+#define FEED_OVR_MAX 1000
 #define FEED_OVR_MIN 10
 #define FEED_OVR_COARSE 10
 #define FEED_OVR_FINE 1
@@ -295,7 +295,7 @@ extern "C"
 	 * Spindle speed overrides increments percentages and ranges
 	 * */
 
-#define SPINDLE_OVR_MAX 200
+#define SPINDLE_OVR_MAX 1000
 #define SPINDLE_OVR_MIN 10
 #define SPINDLE_OVR_COARSE 10
 #define SPINDLE_OVR_FINE 1

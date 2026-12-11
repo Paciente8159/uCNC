@@ -113,10 +113,10 @@ DECL_MODULE(system_menu)
 	DECL_MENU_GOTO(SYSTEM_MENU_ID_MAIN_MENU, settings, STR_SETTINGS, CONST_VARG(SYSTEM_MENU_ID_SETTINGS));
 
 	DECL_MENU(SYSTEM_MENU_ID_OVERRIDES, SYSTEM_MENU_ID_MAIN_MENU, STR_OVERRIDES);
-	DECL_MENU_VAR_CUSTOM_EDIT(SYSTEM_MENU_ID_OVERRIDES, ovf, STR_FEED_OVR, &g_planner_state.feed_override, VAR_TYPE_UINT8, system_menu_action_overrides, CONST_VARG('f'));
+	DECL_MENU_VAR_CUSTOM_EDIT(SYSTEM_MENU_ID_OVERRIDES, ovf, STR_FEED_OVR, &g_planner_state.feed_override, VAR_TYPE_UINT16, system_menu_action_overrides, CONST_VARG('f'));
 	DECL_MENU_ACTION(SYSTEM_MENU_ID_OVERRIDES, ovf_100, STR_FEED_100, system_menu_action_rt_cmd, CONST_VARG(CMD_CODE_FEED_100));
 #if (TOOL_COUNT > 0)
-	DECL_MENU_VAR_CUSTOM_EDIT(SYSTEM_MENU_ID_OVERRIDES, ovt, STR_TOOL_OVR, &g_planner_state.spindle_speed_override, VAR_TYPE_UINT8, system_menu_action_overrides, CONST_VARG('s'));
+	DECL_MENU_VAR_CUSTOM_EDIT(SYSTEM_MENU_ID_OVERRIDES, ovt, STR_TOOL_OVR, &g_planner_state.spindle_speed_override, VAR_TYPE_UINT16, system_menu_action_overrides, CONST_VARG('s'));
 #endif
 	DECL_MENU_ACTION(SYSTEM_MENU_ID_OVERRIDES, ovt_100, STR_TOOL_100, system_menu_action_rt_cmd, CONST_VARG(CMD_CODE_SPINDLE_100));
 
