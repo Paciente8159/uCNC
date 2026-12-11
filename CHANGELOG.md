@@ -13,12 +13,13 @@
 
 ### Added
 
-- Added configuration of individual axis as rotational axis (with support for limit and offset disabling after homing) (#1014)~
+- Added configuration of individual axis as rotational axis (with support for limit and offset disabling after homing) (#1014)
 - Added step disable tiemout customizable default setting (#1016)
 
 ### Changed
 
 - Increased feed and spindle override limits from 200% to 1000% (#1015)
+- Force ITP_UPDATE_ISR flag on itp_feed_update to make sure that the step clock is updated even if ITP_CONST flag is active for the segment (#1017)
 
 ### Fixed
 
