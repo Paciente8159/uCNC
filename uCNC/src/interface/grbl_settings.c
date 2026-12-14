@@ -115,7 +115,7 @@ const settings_t __rom__ default_settings =
 						},
 				.max_step_rate = (1000000.0f / F_STEP_MAX),
 #ifdef ENABLE_STEPPERS_DISABLE_TIMEOUT
-				.step_disable_timeout = 0,
+				.step_disable_timeout = DEFAULT_STEP_DISABLE_TIME_OUT,
 #endif
 				.status_report_mask = DEFAULT_STATUS_MASK,
 				.g64_angle_factor = DEFAULT_G64_FACTOR,

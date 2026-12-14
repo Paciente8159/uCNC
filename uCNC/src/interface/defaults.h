@@ -226,6 +226,10 @@ extern "C"
 #endif
 
 // step/dir/motor_enabled
+#if (!defined(DEFAULT_STEP_DISABLE_TIME_OUT))
+#define DEFAULT_STEP_DISABLE_TIME_OUT 0
+#endif
+
 #if (!defined(DEFAULT_STEP_INV_MASK))
 #define DEFAULT_STEP_INV_MASK 0
 #endif

@@ -65,12 +65,12 @@ extern "C"
 	typedef struct
 	{
 		uint8_t ovr_counter;
-		uint8_t feed_override;
-		uint8_t rapid_feed_override;
+		uint16_t feed_override;
+		uint16_t rapid_feed_override;
 		uint8_t planner_ovr_counter;
 #if TOOL_COUNT > 0
 		int16_t spindle_speed;
-		uint8_t spindle_speed_override;
+		uint16_t spindle_speed_override;
 		planner_flags_t state_flags;
 #endif
 	} planner_state_t;
@@ -96,10 +96,10 @@ extern "C"
 	void planner_sync_tools(motion_data_t *block_data);
 
 	// overrides
-	void planner_feed_ovr(uint8_t value);
-	void planner_rapid_feed_ovr(uint8_t value);
+	void planner_feed_ovr(uint16_t value);
+	void planner_rapid_feed_ovr(uint16_t value);
 #if TOOL_COUNT > 0
-	void planner_spindle_ovr(uint8_t value);
+	void planner_spindle_ovr(uint16_t value);
 	void planner_spindle_ovr_toggle(void);
 	void planner_spindle_ovr_reset(void);
 	uint8_t planner_coolant_ovr_toggle(uint8_t value);

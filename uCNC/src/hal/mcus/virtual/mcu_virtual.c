@@ -836,15 +836,15 @@ extern "C"
 	static FORCEINLINE void mcu_gen_step(void)
 	{
 		static bool step_reset = true;
-		static int32_t mcu_itp_timer_counter;
+		static float mcu_itp_timer_counter;
 
 		// generate steps
 		if (mcu_itp_timer_running)
 		{
 			// stream mode tick
-			int32_t t = mcu_itp_timer_counter;
+			float t = mcu_itp_timer_counter;
 			bool reset = step_reset;
-			t -= (int32_t)ceilf(1000000.0f / ITP_SAMPLE_RATE);
+			t -= (1000000.0f / (float)ITP_SAMPLE_RATE);
 			if (t <= 0)
 			{
 				if (!reset)
@@ -856,7 +856,7 @@ extern "C"
 					mcu_step_reset_cb();
 				}
 				step_reset = !reset;
-				mcu_itp_timer_counter = mcu_itp_timer_reload + t;
+				mcu_itp_timer_counter = (float)mcu_itp_timer_reload + t;
 			}
 			else
 			{
@@ -1154,6 +1154,7 @@ void ticksimul(void)
 		parcial += (1000000.0f / (float)ITP_SAMPLE_RATE);
 		tickcount += (int)parcial;
 		parcial -= (int)parcial;
+		mcu_stimul_inputs(tickcount);
 		mcu_gen_step();
 #if defined(MCU_HAS_ONESHOT_TIMER)
 		mcu_gen_oneshot();
@@ -1724,6 +1725,10 @@ void ticksimul(void)
 	// 		LOAD_MODULE(http_server);
 	// 		http_add(OTA_URI, HTTP_REQ_ANY, ota_page_cb, ota_upload_cb);
 	// 	}
+
+	// avoid compilation issues
+	void kinematics_apply_transform(float *axis) {}
+	void kinematics_apply_reverse_transform(float *axis) {}
 
 #ifdef __cplusplus
 }

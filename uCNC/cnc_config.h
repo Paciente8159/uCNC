@@ -144,6 +144,7 @@ extern "C"
 	// #define DEFAULT_HOMING_FAST 50
 	// #define DEFAULT_HOMING_SLOW 10
 	// #define DEFAULT_HOMING_OFFSET 2
+	// #define DEFAULT_STEP_DISABLE_TIME_OUT 0
 	// #define DEFAULT_STEP_PER_MM 200
 	// #define DEFAULT_STEP_PER_MM_PER_AXIS {200, 200, 200}
 	// #define DEFAULT_MAX_FEED 500
@@ -278,7 +279,7 @@ extern "C"
 /**
  * Feed overrides increments and percentage ranges
  * */
-#define FEED_OVR_MAX 200
+#define FEED_OVR_MAX 1000
 #define FEED_OVR_MIN 10
 #define FEED_OVR_COARSE 10
 #define FEED_OVR_FINE 1
@@ -294,7 +295,7 @@ extern "C"
 	 * Spindle speed overrides increments percentages and ranges
 	 * */
 
-#define SPINDLE_OVR_MAX 200
+#define SPINDLE_OVR_MAX 1000
 #define SPINDLE_OVR_MIN 10
 #define SPINDLE_OVR_COARSE 10
 #define SPINDLE_OVR_FINE 1

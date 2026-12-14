@@ -1538,7 +1538,7 @@ void cnc_exec_rt_commands(void)
     DBGLOG("[CNC] tool_ovr: %hu", command);
     cnc_state_nonrt.tool_ovr_cmd = RT_CMD_CLEAR; // clears command flags
 #if TOOL_COUNT > 0
-    uint8_t ovr = g_planner_state.spindle_speed_override;
+    uint16_t ovr = g_planner_state.spindle_speed_override;
     update_tools = true;
     switch (command & RTCMD_SPINDLE_MASK)
     {

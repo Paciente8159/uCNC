@@ -547,7 +547,7 @@ void planner_sync_tools(motion_data_t *block_data)
 }
 
 // overrides
-void planner_feed_ovr(uint8_t value)
+void planner_feed_ovr(uint16_t value)
 {
 	value = CLAMP(FEED_OVR_MIN, value, FEED_OVR_MAX);
 
@@ -559,7 +559,7 @@ void planner_feed_ovr(uint8_t value)
 	}
 }
 
-void planner_rapid_feed_ovr(uint8_t value)
+void planner_rapid_feed_ovr(uint16_t value)
 {
 	value = CLAMP(FEED_OVR_MIN, value, FEED_OVR_MAX);
 
@@ -572,7 +572,7 @@ void planner_rapid_feed_ovr(uint8_t value)
 }
 
 #if TOOL_COUNT > 0
-void planner_spindle_ovr(uint8_t value)
+void planner_spindle_ovr(uint16_t value)
 {
 	value = CLAMP(SPINDLE_OVR_MIN, value, SPINDLE_OVR_MAX);
 
