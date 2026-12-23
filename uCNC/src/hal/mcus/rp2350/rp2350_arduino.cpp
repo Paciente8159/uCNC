@@ -51,6 +51,10 @@ extern "C"
 #define WIFI_SSID_MAX_LEN 32
 #endif
 
+#ifndef WIFI_HOST
+#define WIFI_HOST BOARD_NAME
+#endif
+
 #ifndef WIFI_PASS_MAX_LEN
 #define WIFI_PASS_MAX_LEN 32
 #endif
@@ -67,6 +71,9 @@ uint16_t bt_settings_offset;
 #ifdef ENABLE_WIFI
 #include <IPAddress.h>
 #include <WiFi.h>
+#ifdef ENABLE_mDNS
+#include <LEAmDNS.h>
+#endif
 #include <WebServer.h>
 #include <pico/cyw43_arch.h>
 
@@ -94,6 +101,10 @@ uint16_t bt_settings_offset;
 #define WIFI_PASS "pass\0"
 #endif
 
+#ifndef OTA_PASS
+#define OTA_PASS "pass"
+#endif
+
 #ifndef OTA_URI
 #define OTA_URI "/update"
 #endif
@@ -101,7 +112,7 @@ uint16_t bt_settings_offset;
 // WebServer web_server(WEBSERVER_PORT);
 // HTTPUpdateServer httpUpdater;
 const char *update_username = WIFI_USER;
-const char *update_password = WIFI_PASS;
+const char *update_password = OTA_PASS;
 #define MAX_SRV_CLIENTS 1
 // WiFiServer telnet_server(TELNET_PORT);
 WiFiClient server_client;
@@ -112,6 +123,7 @@ typedef struct
 	uint8_t wifi_mode;
 	char ssid[WIFI_SSID_MAX_LEN];
 	char pass[WIFI_PASS_MAX_LEN];
+	char host[WIFI_SSID_MAX_LEN];
 } wifi_settings_t;
 
 uint16_t wifi_settings_offset;
@@ -122,13 +134,71 @@ wifi_settings_t wifi_settings;
 #define WIFI_SET_MODE_STA 1
 #define WIFI_SET_MODE_AP 2
 
+static void wifi_settings_restore_defaults(void)
+{
+	wifi_settings = {0};
+#ifdef WIFI_MODE
+	wifi_settings.wifi_mode = WIFI_MODE;
+#endif
+#ifdef WIFI_ON
+	wifi_settings.wifi_on = 1;
+#endif
+	memcpy(wifi_settings.ssid, WIFI_SSID, MIN(strlen(WIFI_SSID), sizeof(wifi_settings.ssid) - 1));
+	memcpy(wifi_settings.pass, WIFI_PASS, MIN(strlen(WIFI_PASS), sizeof(wifi_settings.pass) - 1));
+	memcpy(wifi_settings.host, WIFI_HOST, MIN(strlen(WIFI_HOST), sizeof(wifi_settings.host) - 1));
+	settings_save(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t));
+}
+
+static bool wifi_settings_on_settings_erase(void *args)
+{
+	if (*((bool *)args))
+	{
+		wifi_settings_restore_defaults();
+	}
+	return EVENT_CONTINUE;
+}
+
+#if defined(ENABLE_SETTINGS_MODULES) || defined(BOARD_HAS_CUSTOM_SYSTEM_COMMANDS)
+CREATE_EVENT_LISTENER(settings_extended_erase, wifi_settings_on_settings_erase);
+#endif
+
 /* interval between "Trying to connect to WiFi" messages while not connected */
 #ifndef WIFI_CONNECT_STATUS_INTERVAL
 #define WIFI_CONNECT_STATUS_INTERVAL 5000
 #endif
 
 static bool wifi_connected = false;
+#ifdef ENABLE_mDNS
+static bool mdns_started = false;
+#endif
 static uint32_t wifi_next_info = 0;
+
+#ifdef ENABLE_mDNS
+static void rp2350_wifi_mdns_start(void)
+{
+	if (!mdns_started)
+	{
+		mdns_started = MDNS.begin(WIFI_HOST);
+		if (!mdns_started)
+		{
+			proto_info("mDNS start failed");
+		}
+		else
+		{
+			proto_info("mDNS started: %s", WIFI_HOST);
+		}
+	}
+}
+
+static void rp2350_wifi_mdns_stop(void)
+{
+	if (mdns_started)
+	{
+		MDNS.end();
+		mdns_started = false;
+	}
+}
+#endif
 
 /* fully stops WiFi (station and access point).
    WiFi.mode(WIFI_OFF)/WiFi.disconnect() only tear down the station interface,
@@ -144,6 +214,9 @@ static void rp2350_wifi_stop(void)
 static void rp2350_wifi_config(void)
 {
 	/* always stop and re-init to avoid errors when re-applying the settings */
+#ifdef ENABLE_mDNS
+	rp2350_wifi_mdns_stop();
+#endif
 	rp2350_wifi_stop();
 
 	if (!wifi_settings.wifi_on)
@@ -152,6 +225,7 @@ static void rp2350_wifi_config(void)
 	}
 
 	wifi_connected = false;
+	WiFi.setHostname(wifi_settings.host);
 
 	switch (wifi_settings.wifi_mode)
 	{
@@ -178,16 +252,26 @@ static void rp2350_wifi_config(void)
 
 	if (wifi_settings.wifi_mode != WIFI_SET_MODE_STA)
 	{
-		WiFi.softAP(BOARD_NAME, (char *)wifi_settings.pass);
+		WiFi.softAP(WIFI_SSID, (char *)wifi_settings.pass);
 		proto_info("AP started");
-		proto_info("SSID>" BOARD_NAME);
+		proto_info("SSID>" WIFI_SSID);
 		proto_info("AP IP>%s", WiFi.softAPIP().toString().c_str());
+		if (wifi_settings.wifi_mode == WIFI_SET_MODE_AP)
+		{
+#ifdef ENABLE_mDNS
+			rp2350_wifi_mdns_start();
+#endif
+		}
 	}
 }
 
 /* periodically reports the station connection state (STA/STA+AP modes) */
 static void rp2350_wifi_net_status(void)
 {
+#ifdef ENABLE_mDNS
+	MDNS.update();
+#endif
+
 	if (!wifi_settings.wifi_on)
 	{
 		return;
@@ -204,6 +288,9 @@ static void rp2350_wifi_net_status(void)
 		if (wifi_connected)
 		{
 			wifi_connected = false;
+#ifdef ENABLE_mDNS
+			rp2350_wifi_mdns_stop();
+#endif
 			proto_info("Disconnected from WiFi");
 		}
 
@@ -224,6 +311,10 @@ static void rp2350_wifi_net_status(void)
 			proto_info("AP IP>%s", WiFi.softAPIP().toString().c_str());
 		}
 	}
+
+#ifdef ENABLE_mDNS
+	rp2350_wifi_mdns_start();
+#endif
 }
 
 #endif
@@ -345,8 +436,8 @@ bool mcu_custom_grbl_cmd(void *args)
 
 		if (!strcmp((const char *)&(cmd_params->cmd)[4], "RESET"))
 		{
-			settings_erase(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t));
-			proto_info("WiFi settings deleted");
+			wifi_settings_restore_defaults();
+			proto_info("WiFi settings restored to defaults");
 			*(cmd_params->error) = STATUS_OK;
 			return EVENT_HANDLED;
 		}
@@ -683,11 +774,12 @@ extern "C" void rp2350_wifi_bt_init(void)
 	wifi_settings_offset = settings_register_external_setting(sizeof(wifi_settings_t));
 	if (settings_load(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t)))
 	{
-		wifi_settings = {0};
-		memcpy(wifi_settings.ssid, BOARD_NAME, strlen((const char *)BOARD_NAME));
-		memcpy(wifi_settings.pass, WIFI_PASS, strlen((const char *)WIFI_PASS));
-		settings_save(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t));
+		wifi_settings_restore_defaults();
 	}
+
+#if defined(ENABLE_SETTINGS_MODULES) || defined(BOARD_HAS_CUSTOM_SYSTEM_COMMANDS)
+	ADD_EVENT_LISTENER(settings_extended_erase, wifi_settings_on_settings_erase);
+#endif
 
 	rp2350_wifi_config();
 #endif
