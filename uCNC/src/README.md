@@ -54,7 +54,7 @@ __NOTE__: Not all event hooks might be listed here. To find all available event 
 | settings_extended_change | setting_args_t* | ENABLE_SETTINGS_MODULES | Fires when an extended `$` setting is changed. Arg is a pointer to a setting_args_t struct identifying the changed setting id and value |
 | settings_extended_load | bool * | ENABLE_SETTINGS_MODULES | Fires when the base machine settings are loaded from memory. Arg is a pointer to a bool (is_machine_settings); the event only propagates when this is true |
 | settings_extended_save | bool * | ENABLE_SETTINGS_MODULES | Fires when the base machine settings are saved into memory. Arg is a pointer to a bool (is_machine_settings); the event only propagates when this is true |
-| settings_extended_erase | bool * | ENABLE_SETTINGS_MODULES | Fires when the base settings are erased/reset. This is only triggered when the base address of the settings is targeted. Arg is a pointer to a bool (is_machine_settings) |
+| settings_extended_erase | bool * | ENABLE_SETTINGS_MODULES or BOARD_HAS_CUSTOM_SYSTEM_COMMANDS | Fires when the base settings are erased/reset. This is only triggered when the base address of the settings is targeted. Arg is a pointer to a bool (is_machine_settings) |
 | proto_status | NULL | - | Fires when printing the status message |
 | proto_cnc_settings | NULL | ENABLE_SETTINGS_MODULES | Fires when printing settings values |
 | proto_cnc_info | NULL | ENABLE_SYSTEM_INFO | Fires when printing the response to the `$I` command |

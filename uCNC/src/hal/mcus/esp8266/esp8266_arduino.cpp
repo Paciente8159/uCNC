@@ -50,6 +50,9 @@ extern "C"
 
 #ifdef ENABLE_SOCKETS
 #include <ESP8266WiFi.h>
+#ifdef ENABLE_mDNS
+#include <ESP8266mDNS.h>
+#endif
 // #include <Update.h>
 // #include <ESP8266WebServer.h>
 // #include <ESP8266HTTPUpdateServer.h>
@@ -66,6 +69,14 @@ extern "C"
 #define WIFI_SSID_MAX_LEN 32
 #endif
 
+#ifndef WIFI_HOST
+#define WIFI_HOST BOARD_NAME
+#endif
+
+#ifndef OTA_PASS
+#define OTA_PASS "pass"
+#endif
+
 #ifndef OTA_URI
 #define OTA_URI "/update"
 #endif
@@ -74,7 +85,7 @@ extern "C"
 // ESP8266HTTPUpdateServer httpUpdater;
 // const char *update_path = OTA_URI;
 const char *update_username = WIFI_USER;
-const char *update_password = WIFI_PASS;
+const char *update_password = OTA_PASS;
 // WiFiServer telnet_server(TELNET_PORT);
 // WiFiClient telnet_client;
 
@@ -84,6 +95,7 @@ typedef struct
 	uint8_t wifi_mode;
 	char ssid[WIFI_SSID_MAX_LEN];
 	char pass[WIFI_SSID_MAX_LEN];
+	char host[WIFI_SSID_MAX_LEN];
 } wifi_settings_t;
 
 uint16_t wifi_settings_offset;
@@ -94,13 +106,71 @@ wifi_settings_t wifi_settings;
 #define WIFI_SET_MODE_STA 1
 #define WIFI_SET_MODE_AP 2
 
+static void wifi_settings_restore_defaults(void)
+{
+	wifi_settings = {0};
+#ifdef WIFI_MODE
+	wifi_settings.wifi_mode = WIFI_MODE;
+#endif
+#ifdef WIFI_ON
+	wifi_settings.wifi_on = 1;
+#endif
+	memcpy(wifi_settings.ssid, WIFI_SSID, MIN(strlen(WIFI_SSID), sizeof(wifi_settings.ssid) - 1));
+	memcpy(wifi_settings.pass, WIFI_PASS, MIN(strlen(WIFI_PASS), sizeof(wifi_settings.pass) - 1));
+	memcpy(wifi_settings.host, WIFI_HOST, MIN(strlen(WIFI_HOST), sizeof(wifi_settings.host) - 1));
+	settings_save(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t));
+}
+
+static bool wifi_settings_on_settings_erase(void *args)
+{
+	if (*((bool *)args))
+	{
+		wifi_settings_restore_defaults();
+	}
+	return EVENT_CONTINUE;
+}
+
+#if defined(ENABLE_SETTINGS_MODULES) || defined(BOARD_HAS_CUSTOM_SYSTEM_COMMANDS)
+CREATE_EVENT_LISTENER(settings_extended_erase, wifi_settings_on_settings_erase);
+#endif
+
 /* interval between "Trying to connect to WiFi" messages while not connected */
 #ifndef WIFI_CONNECT_STATUS_INTERVAL
 #define WIFI_CONNECT_STATUS_INTERVAL 5000
 #endif
 
 static bool wifi_connected = false;
+#ifdef ENABLE_mDNS
+static bool mdns_started = false;
+#endif
 static uint32_t wifi_next_info = 0;
+
+#ifdef ENABLE_mDNS
+static void esp8266_wifi_mdns_start(void)
+{
+	if (!mdns_started)
+	{
+		mdns_started = MDNS.begin(WIFI_HOST);
+		if (!mdns_started)
+		{
+			proto_info("mDNS start failed");
+		}
+		else
+		{
+			proto_info("mDNS started: %s", WIFI_HOST);
+		}
+	}
+}
+
+static void esp8266_wifi_mdns_stop(void)
+{
+	if (mdns_started)
+	{
+		MDNS.end();
+		mdns_started = false;
+	}
+}
+#endif
 
 #endif
 
@@ -112,13 +182,18 @@ extern "C"
 	/* applies the current wifi_settings (STA/AP/STA+AP) */
 	static void esp8266_wifi_config(void)
 	{
+#ifdef ENABLE_mDNS
+		esp8266_wifi_mdns_stop();
+#endif
+		wifi_connected = false;
+
 		if (!wifi_settings.wifi_on)
 		{
 			WiFi.mode(WIFI_OFF);
 			return;
 		}
 
-		wifi_connected = false;
+		WiFi.hostname(wifi_settings.host);
 
 		switch (wifi_settings.wifi_mode)
 		{
@@ -148,10 +223,16 @@ extern "C"
 
 		if (wifi_settings.wifi_mode != WIFI_SET_MODE_STA)
 		{
-			WiFi.softAP(BOARD_NAME, wifi_settings.pass);
+			WiFi.softAP(WIFI_SSID, wifi_settings.pass);
 			proto_info("AP started");
-			proto_info("SSID>" BOARD_NAME);
+			proto_info("SSID>" WIFI_SSID);
 			proto_info("AP IP>%s", WiFi.softAPIP().toString().c_str());
+			if (wifi_settings.wifi_mode == WIFI_SET_MODE_AP)
+			{
+#ifdef ENABLE_mDNS
+				esp8266_wifi_mdns_start();
+#endif
+			}
 		}
 	}
 
@@ -174,6 +255,9 @@ extern "C"
 			if (wifi_connected)
 			{
 				wifi_connected = false;
+#ifdef ENABLE_mDNS
+				esp8266_wifi_mdns_stop();
+#endif
 				proto_info("Disconnected from WiFi");
 			}
 
@@ -194,6 +278,10 @@ extern "C"
 				proto_info("AP IP>%s", WiFi.softAPIP().toString().c_str());
 			}
 		}
+
+#ifdef ENABLE_mDNS
+		esp8266_wifi_mdns_start();
+#endif
 	}
 #endif
 
@@ -287,8 +375,8 @@ extern "C"
 
 			if (!strcmp((const char *)&(cmd_params->cmd)[4], "RESET"))
 			{
-				settings_erase(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t));
-				proto_info("WiFi settings deleted");
+				wifi_settings_restore_defaults();
+				proto_info("WiFi settings restored to defaults");
 				*(cmd_params->error) = STATUS_OK;
 				return EVENT_HANDLED;
 			}
@@ -611,11 +699,12 @@ extern "C"
 		wifi_settings_offset = settings_register_external_setting(sizeof(wifi_settings_t));
 		if (settings_load(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t)))
 		{
-			wifi_settings = {0};
-			memcpy(wifi_settings.ssid, BOARD_NAME, strlen((const char *)BOARD_NAME));
-			memcpy(wifi_settings.pass, WIFI_PASS, strlen((const char *)WIFI_PASS));
-			settings_save(wifi_settings_offset, (uint8_t *)&wifi_settings, sizeof(wifi_settings_t));
+			wifi_settings_restore_defaults();
 		}
+
+#if defined(ENABLE_SETTINGS_MODULES) || defined(BOARD_HAS_CUSTOM_SYSTEM_COMMANDS)
+		ADD_EVENT_LISTENER(settings_extended_erase, wifi_settings_on_settings_erase);
+#endif
 
 		esp8266_wifi_config();
 #endif
@@ -651,6 +740,9 @@ extern "C"
 	void esp8266_wifi_dotasks(void)
 	{
 #ifdef ENABLE_SOCKETS
+#ifdef ENABLE_mDNS
+		MDNS.update();
+#endif
 		esp8266_wifi_net_status();
 #endif
 		esp_yield();
