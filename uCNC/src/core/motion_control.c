@@ -880,7 +880,7 @@ bool mc_home_motion(uint8_t axis_mask, bool is_origin_search, bool fast_mode)
 		if (imask & axis_mask)
 		{
 			// Invert the distance if configuration says so
-			if (g_settings.homing_dir_invert_mask & axis_mask)
+			if (g_settings.homing_dir_invert_mask & imask)
 			{
 				target[i] -= (is_origin_search) ? (g_settings.max_distance[i] * -1.5f) : g_settings.homing_offset * 5.0f;
 			}
@@ -937,7 +937,7 @@ bool mc_home_motion_pulloff(uint8_t axis_mask, bool fast_mode)
 		if (imask & axis_mask)
 		{
 			// Invert the distance if configuration says so
-			if (g_settings.homing_dir_invert_mask & axis_mask)
+			if (g_settings.homing_dir_invert_mask & imask)
 			{
 				target[i] -= g_settings.homing_offset;
 			}
