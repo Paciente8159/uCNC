@@ -256,8 +256,10 @@ WEAK_EVENT_HANDLER(settings_extended_save)
 	}
 	DEFAULT_EVENT_HANDLER(settings_extended_save);
 }
+#endif
 
 // event_settings_extended_erase_handler
+#if defined(ENABLE_SETTINGS_MODULES) || defined(BOARD_HAS_CUSTOM_SYSTEM_COMMANDS)
 WEAK_EVENT_HANDLER(settings_extended_erase)
 {
 	if (!*((bool *)args))
@@ -266,7 +268,9 @@ WEAK_EVENT_HANDLER(settings_extended_erase)
 	}
 	DEFAULT_EVENT_HANDLER(settings_extended_erase);
 }
+#endif
 
+#ifdef ENABLE_SETTINGS_MODULES
 // event_settings_extended_change_handler
 WEAK_EVENT_HANDLER(settings_extended_change)
 {
@@ -594,7 +598,7 @@ void settings_erase(uint16_t address, uint8_t *__ptr, uint16_t size)
 		size = 1;
 	}
 
-#ifdef ENABLE_SETTINGS_MODULES
+#if defined(ENABLE_SETTINGS_MODULES) || defined(BOARD_HAS_CUSTOM_SYSTEM_COMMANDS)
 	// propagates the erase event to all extended settings
 	EVENT_INVOKE(settings_extended_erase, &is_machine_settings);
 #endif

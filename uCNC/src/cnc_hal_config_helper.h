@@ -54,6 +54,15 @@ extern "C"
 // final HAL configurations
 #include "../cnc_hal_config.h"			//inicializes the HAL hardcoded connections
 #include "../cnc_hal_overrides.h"		//config override file
+
+#ifndef WIFI_SSID
+#define WIFI_SSID BOARD_NAME
+#endif
+
+#ifndef WIFI_PASS
+#define WIFI_PASS "pass"
+#endif
+
 #include "modules/shift_register.h" // io extender
 
 	/**
