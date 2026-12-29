@@ -877,6 +877,13 @@ static uint8_t parser_fetch_command(parser_state_t *new_state, parser_words_t *w
 			return error;
 		}
 
+#ifdef ENABLE_RS274NGC_EXPRESSIONS
+		if (!isfinite(value))
+		{
+			return STATUS_BAD_NUMBER_FORMAT;
+		}
+#endif
+
 		float trunc_val = truncf(value);
 		uint8_t code = (trunc_val >= 0.0f && trunc_val < (float)UINT8_MAX) ? (uint8_t)trunc_val : UINT8_MAX;
 		// check mantissa
@@ -1147,6 +1154,11 @@ static uint8_t parser_validate_command(parser_state_t *new_state, parser_words_t
 				{
 					return STATUS_GCODE_NO_OFFSETS_IN_PLANE;
 				}
+
+				if (CHECKFLAG(cmd->words, GCODE_IJPLANE_AXIS) && CHECKFLAG(cmd->words, GCODE_WORD_R))
+				{
+					return STATUS_GCODE_INVALID_TARGET;
+				}
 				break;
 			case G18:
 				if (!CHECKFLAG(cmd->words, GCODE_XZPLANE_AXIS))
@@ -1157,6 +1169,11 @@ static uint8_t parser_validate_command(parser_state_t *new_state, parser_words_t
 				if (!CHECKFLAG(cmd->words, (GCODE_IKPLANE_AXIS | GCODE_WORD_R)))
 				{
 					return STATUS_GCODE_NO_OFFSETS_IN_PLANE;
+				}
+
+				if (CHECKFLAG(cmd->words, GCODE_IKPLANE_AXIS) && CHECKFLAG(cmd->words, GCODE_WORD_R))
+				{
+					return STATUS_GCODE_INVALID_TARGET;
 				}
 
 #ifdef ENABLE_G39_H_MAPPING
@@ -1175,6 +1192,11 @@ static uint8_t parser_validate_command(parser_state_t *new_state, parser_words_t
 				if (!CHECKFLAG(cmd->words, (GCODE_JKPLANE_AXIS | GCODE_WORD_R)))
 				{
 					return STATUS_GCODE_NO_OFFSETS_IN_PLANE;
+				}
+
+				if (CHECKFLAG(cmd->words, GCODE_JKPLANE_AXIS) && CHECKFLAG(cmd->words, GCODE_WORD_R))
+				{
+					return STATUS_GCODE_INVALID_TARGET;
 				}
 
 #ifdef ENABLE_G39_H_MAPPING
@@ -1983,7 +2005,7 @@ static uint8_t parser_exec_command(parser_state_t *new_state, parser_words_t *wo
 					float x1 = x - center_offset_a;
 					float y1 = y - center_offset_b;
 					float r1 = sqrt(x1 * x1 + y1 * y1);
-					if (fabs(radius - r1) > 0.002) // error must not exceed 0.002mm according to the NIST RS274NGC standard
+					if (!(radius > 0.0f) || fabs(radius - r1) > 0.002) // error must not exceed 0.002mm according to the NIST RS274NGC standard
 					{
 						return STATUS_GCODE_INVALID_TARGET;
 					}
@@ -2815,6 +2837,11 @@ static uint8_t parser_letter_word(uint8_t c, float value, uint8_t mantissa, pars
 			return STATUS_GCODE_COMMAND_VALUE_NOT_INTEGER;
 		}
 
+		if (!(value >= 0.0f && value <= (float)UINT8_MAX))
+		{
+			return STATUS_GCODE_UNSUPPORTED_COMMAND;
+		}
+
 		words->l = (uint8_t)truncf(value);
 		break;
 	case 'P':
@@ -2832,6 +2859,10 @@ static uint8_t parser_letter_word(uint8_t c, float value, uint8_t mantissa, pars
 		{
 			return STATUS_NEGATIVE_VALUE;
 		}
+		if (!(value <= (float)INT16_MAX))
+		{
+			return STATUS_GCODE_MAX_VALUE_EXCEEDED;
+		}
 		words->s = value;
 		break;
 	case 'T':
@@ -2844,6 +2875,11 @@ static uint8_t parser_letter_word(uint8_t c, float value, uint8_t mantissa, pars
 		if (value < 0)
 		{
 			return STATUS_NEGATIVE_VALUE;
+		}
+
+		if (!(value <= (float)TOOL_COUNT))
+		{
+			return STATUS_INVALID_TOOL;
 		}
 
 		words->t = (uint8_t)trunc(value);
@@ -2859,11 +2895,11 @@ static uint8_t parser_letter_word(uint8_t c, float value, uint8_t mantissa, pars
 				return STATUS_GCODE_COMMAND_VALUE_NOT_INTEGER;
 			}
 
-			uint8_t index = (uint8_t)trunc(value);
-			if (index < 1 || index > TOOL_COUNT)
+			if (!(value >= 1.0f && value <= (float)TOOL_COUNT))
 			{
 				return STATUS_INVALID_TOOL;
 			}
+			uint8_t index = (uint8_t)trunc(value);
 			index--;
 #ifdef AXIS_TOOL
 			new_words |= GCODE_WORD_TOOL;

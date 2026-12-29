@@ -714,8 +714,21 @@ uint8_t mc_arc(float *target, float center_offset_a, float center_offset_b, floa
 	float radiusangle = radius * arc_angle;
 	radiusangle = fast_flt_div2(radiusangle);
 	float diameter = fast_flt_mul2(radius);
-	uint16_t segment_count = floor(fabs(radiusangle) / sqrt(g_settings.arc_tolerance * (diameter - g_settings.arc_tolerance)));
-	float arc_per_sgm = (segment_count != 0) ? arc_angle / segment_count : arc_angle;
+	float segments = 1.0f;
+	if (g_settings.arc_tolerance > 0.0f && diameter > g_settings.arc_tolerance)
+	{
+		segments = fabs(radiusangle) / sqrt(g_settings.arc_tolerance * (diameter - g_settings.arc_tolerance));
+	}
+	if (!(segments >= 1.0f))
+	{
+		segments = 1.0f;
+	}
+	else if (segments > (float)UINT16_MAX)
+	{
+		segments = (float)UINT16_MAX;
+	}
+	uint16_t segment_count = (uint16_t)segments;
+	float arc_per_sgm = arc_angle / segment_count;
 
 	// for all other axis finds the linear motion distance
 	float increment[AXIS_COUNT];
