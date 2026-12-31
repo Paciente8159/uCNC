@@ -1101,6 +1101,9 @@ extern "C"
 		mcu_unit_test_advance_time(EMULATION_MS_TICK * 1000U);
 	}
 #else
+
+void __attribute__((weak)) mcu_stimul_inputs(uint64_t t) {}
+
 void ticksimul(void)
 {
 	static bool running = false;
