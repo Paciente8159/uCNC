@@ -240,6 +240,10 @@ uint8_t cnc_parse_cmd(void) {
   uint32_t exec_time;
 #endif
   uint8_t error = STATUS_OK;
+  // defer command processing while a motion stop is still being flushed
+  if (cnc_get_exec_state(EXEC_CANCELING)) {
+    return error;
+  }
   // process gcode commands
   if (grbl_stream_available()) {
     // protocol_echo();
@@ -272,9 +276,6 @@ uint8_t cnc_parse_cmd(void) {
     proto_error(error);
     DBGLOG("[CNC] cmd parsed error=%hu", error);
     if (error) {
-      itp_sync();
-      mc_sync_position();
-      parser_sync_position();
 #ifdef ENABLE_MAIN_LOOP_MODULES
       EVENT_INVOKE(cnc_parse_cmd_error, &error);
 #endif
@@ -764,7 +765,6 @@ void cnc_call_rt_command(uint8_t command) {
     break;
   case CMD_CODE_JOG_CANCEL:
     if (cnc_get_exec_state(EXEC_JOG)) {
-      SETFLAG(cnc_state.rt_cmd, RT_CMD_JOG_CANCEL);
       cnc_set_exec_state(EXEC_CANCELING);
     }
     break;
@@ -867,15 +867,6 @@ void cnc_exec_rt_commands(void) {
 #endif
     }
 #endif
-
-    if (CHECKFLAG(command, RT_CMD_JOG_CANCEL)) {
-      while (grbl_stream_available()) {
-        char c = grbl_stream_getc();
-        if (c == EOL) {
-          proto_error(STATUS_JOG_CANCELED);
-        }
-      }
-    }
 
     if (CHECKFLAG(command, RT_CMD_CYCLE_START)) {
 #ifdef ENABLE_SAFETY_DOOR_PARKING
@@ -1104,10 +1095,10 @@ bool cnc_check_interlocking(void) {
 #endif
 
   // motion stopped
-  if (!cnc_get_exec_state(EXEC_RUNNING) && itp_is_empty() &&
+  if (!cnc_get_exec_state(EXEC_RUNNING) &&
       cnc_get_exec_state(EXEC_SPECIAL_MOTIONS)) {
     bool flush_motion = cnc_get_exec_state(EXEC_CANCELING);
-    if (flush_motion || planner_buffer_is_empty()) {
+    if (flush_motion || (itp_is_empty() && planner_buffer_is_empty())) {
 #if ASSERT_PIN(SAFETY_DOOR)
       if (cnc_get_exec_state(EXEC_DOOR))
         cnc_stop(true); // stop motion

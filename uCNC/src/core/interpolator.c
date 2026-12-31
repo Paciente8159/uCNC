@@ -427,9 +427,10 @@ void itp_run(void)
 	// creates segments and fills the buffer
 	while (!itp_sgm_is_full())
 	{
-		if (cnc_get_exec_state(EXEC_ALARM))
+		uint16_t itp_state = cnc_get_exec_state(EXEC_ALLACTIVE);
+		if ((itp_state & EXEC_ALARM) || ((itp_state & EXEC_STOPPING) && !(itp_state & EXEC_RUN)))
 		{
-			// on any active alarm exits
+			// on any active alarm exits or if a stop is holding the ISR down
 			return;
 		}
 
@@ -875,6 +876,9 @@ void itp_run(void)
 			sgm->main_stepper = block->main_stepper;
 #endif
 
+		// finally write the segment
+		itp_sgm_buffer_write();
+
 		if (remaining_steps == 0)
 		{
 			itp_blk_buffer_write();
@@ -886,9 +890,6 @@ void itp_run(void)
 			// accel_profile = 0; //no updates necessary to planner
 			// break;
 		}
-
-		// finally write the segment
-		itp_sgm_buffer_write();
 	}
 #if TOOL_COUNT > 0
 	// updated the coolant pins

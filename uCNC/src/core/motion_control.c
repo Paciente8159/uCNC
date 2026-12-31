@@ -1181,41 +1181,6 @@ void mc_sync_position(void)
 	parser_sync_position();
 }
 
-uint8_t mc_incremental_jog(float *target_offset, motion_data_t *block_data)
-{
-	float new_target[AXIS_COUNT];
-	uint16_t state = cnc_get_exec_state(EXEC_ALLACTIVE);
-
-	if ((state & ~EXEC_JOG) || cnc_has_alarm()) // if any other than idle or jog discards the command
-	{
-		return STATUS_IDLE_ERROR;
-	}
-
-	cnc_set_exec_state(EXEC_JOG);
-
-	// gets the previous machine position (transformed to calculate the direction vector and traveled distance)
-	memcpy(new_target, mc_last_target, sizeof(mc_last_target));
-	for (uint8_t i = AXIS_COUNT; i != 0;)
-	{
-		i--;
-		new_target[i] += target_offset[i];
-	}
-
-#if TOOL_COUNT > 0
-	block_data->motion_flags.reg = g_planner_state.state_flags.reg;
-	block_data->spindle = g_planner_state.spindle_speed;
-#endif
-
-	uint8_t error = mc_line(new_target, block_data);
-
-	if (error == STATUS_OK)
-	{
-		parser_sync_position();
-	}
-
-	return error;
-}
-
 void mc_flush_pending_motion(void)
 {
 	mc_flush_pending = true;
@@ -1481,5 +1446,7 @@ void mc_clear(bool preserve_tool)
 	{
 		planner_clear();
 	}
+	// discard any segments fed by itp_run while the planner was being cleared
+	itp_clear();
 	mc_sync_position();
 }

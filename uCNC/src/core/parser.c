@@ -2176,6 +2176,9 @@ static uint8_t parser_gcode_command(parser_cmd_explicit_t *cmd)
 	if (result != STATUS_OK)
 	{
 		DBGLOG("[PARSER] exec failed: %hu", result);
+		itp_sync();
+		mc_sync_position();
+		parser_sync_position();
 		return result;
 	}
 

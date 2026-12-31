@@ -29,7 +29,6 @@ extern "C"
 
 #define RT_CMD_RESET 1
 #define RT_CMD_DOOR_CHANGED 2
-#define RT_CMD_JOG_CANCEL 4
 #define RT_CMD_CYCLE_START 8
 #define RT_CMD_REPORT 16
 
