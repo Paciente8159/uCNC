@@ -118,7 +118,7 @@ extern "C"
 
 	void mc_get_position(float *target);
 	void mc_sync_position(void);
-
+	uint8_t mc_incremental_jog(float *target_offset, motion_data_t *block_data);
 	void mc_flush_pending_motion(void);
 
 #ifdef ENABLE_G39_H_MAPPING
