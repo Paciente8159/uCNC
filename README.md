@@ -60,7 +60,7 @@ You can navigate the [project wiki](https://github.com/Paciente8159/uCNC/wiki) t
 You can expand µCNC using via modules. The available modules are at the [µCNC-modules repository](https://github.com/Paciente8159/uCNC-modules).
 
 A new [µCNC configuration webapp tool](https://github.com/Paciente8159/uCNC-webconfig) is now available (still in test mode) and will support version 1.12+ and allows you to generate/store your project configuration.
-For previous versions, the [old configuration webapp tool](https://paciente8159.github.io/uCNC-config-builder/) will continue to remain avaliable.
+For previous versions, the [old configuration webapp tool](https://paciente8159.github.io/uCNC-config-builder/) will continue to remain available.
 
 You can also reach me at µCNC discord channel
 
@@ -99,10 +99,10 @@ Version 1.14 added the following new major features.
   - improved support for encoders (still in development)
 
 Version 1.13 added the following new major features.
-  - added initial suport for ESP32-S3 and ESP-C3 variants. This is support is not yet complete, as some features are missing (like BLE support). Other features like I2S support for custom IO shifters are still under test.
+  - added initial support for ESP32-S3 and ESP-C3 variants. This is support is not yet complete, as some features are missing (like BLE support). Other features like I2S support for custom IO shifters are still under test.
 
 Version 1.12 added the following new major features.
-  - added suport for STM32H7 single core MCU family. This is support is not yet complete, as some features are missing (like analog inputs, DMA support for SPI and EEPROM emulation)
+  - added support for STM32H7 single core MCU family. This is support is not yet complete, as some features are missing (like analog inputs, DMA support for SPI and EEPROM emulation)
 	- complete code refactoring for ESP8266 core allowing to amke use of the new shift register to expand IO capabilities on this MCU (output and input) via SPI
 	- new shift register that now also supports 74HC165 (along with the 74HC595 previously integrated)
 	- slight refactoring of IO HAL to support the new shift register
